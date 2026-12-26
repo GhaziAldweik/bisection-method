@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bisection method</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#283737;--ink:#fff;--soft:#d3ccb6;--line:#4b5b5a;--orange:#ea6700;--peach:#f0c583;--khaki:#b3a47e;--dark:#283737;--black:#121a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1200px;margin:auto;padding:0 20px}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;padding:0 20px;border-radius:8px;border:1.5px solid var(--ink);background:none;font-weight:600;cursor:pointer}
+button:hover{background:var(--peach);color:var(--black)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);margin-bottom:36px}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding-block:26px}
+#open,#go{background:var(--orange);border-color:var(--orange);color:var(--black)}
+#open:hover,#go:hover{background:var(--peach);border-color:var(--peach)}
+#go:hover{background:var(--dark);border-color:var(--dark);color:#fff}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:40px;align-items:start}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:16px}
+input{display:block;width:100%;height:46px;margin-top:5px;padding:0 12px;font-weight:400;font-size:16px;background:#fff;border:1.5px solid var(--khaki);border-radius:8px}
+input:focus{border-color:var(--dark)}
+form{background:var(--peach);color:var(--dark);padding:22px;border-radius:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{color:var(--dark);font-size:14px;margin:-8px 0 16px}
+#go{width:100%}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:32px}}
+</style>
+<header><div class="wrap">
+  <h1>Bisection method</h1>
+  <button id="open" type="button">Explain how the code works</button>
+</div></header>
+
+<main class="wrap">
+<form id="form">
+  <label>Function f(x)<input id="func" value="exp(x)*sin(x) + x^3 - log(x+2) - 5" autocomplete="off" spellcheck="false" required></label>
+  <p class="hint">You can use sin, cos, tan, exp, log (natural), sqrt, pi, e and ^ for powers.</p>
+  <div class="two">
+    <label>Start (a)<input id="a" type="number" step="any" value="1" required></label>
+    <label>End (b)<input id="b" type="number" step="any" value="2" required></label>
+  </div>
+  <div class="two">
+    <label>Max steps<input id="n" type="number" min="1" max="200" value="30" required></label>
+    <label>Tolerance<input id="tol" type="number" step="any" min="0" value="0.000001" required></label>
+  </div>
+  <label>Numbers after the dot<input id="p" type="number" min="0" max="15" step="1" value="6" required></label>
+  <button id="go">Find the root</button>
+</form>
+
+<style>
+.root{font-size:clamp(38px,6vw,64px);line-height:1.1;font-weight:800;color:var(--orange);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.facts{display:flex;flex-wrap:wrap;gap:6px 28px;margin:8px 0 20px;color:var(--soft)}
+.facts b{color:var(--ink);font-variant-numeric:tabular-nums}
+#msg{margin:0 0 20px;padding:14px 16px;border-radius:8px;border:2px solid var(--orange)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child,th:first-child{padding-left:10px!important}
+tbody tr:last-child td{font-weight:600;background:var(--peach);color:var(--dark)}
+.bar{width:130px}
+.bar i{display:block;position:relative;height:8px;background:var(--line);border-radius:4px}
+.bar i::before{content:"";position:absolute;inset-block:0;left:var(--l);width:max(var(--w),3px);background:var(--orange);border-radius:4px}
+footer{padding-block:36px 28px!important;color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;gap:12px 48px}
+footer p{margin:0}
+footer b{color:var(--ink)}
+</style>
+<section aria-live="polite">
+  <p id="msg" hidden></p>
+  <div id="result" hidden>
+    <div>The root is</div>
+    <div class="root" id="root"></div>
+    <div class="facts"><span>f(root) <b id="fr"></b></span><span>Steps <b id="count"></b></span><span>Error at most <b id="err"></b></span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Step</th><th>a</th><th>b</th><th>c</th><th>f(c)</th><th>Error</th><th class="bar">Interval left</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </div>
+</section>
+</main>
+<footer class="wrap">
+  <p><b>Ghazi Dweik</b> (Leader)<br>ID: 202510044</p>
+  <p><b>Rama Alhaji</b><br>ID: 202513048</p>
+</footer>
+
+<style>
+dialog{width:min(1080px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:24px;border:1px solid var(--khaki);border-radius:12px;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#0009}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.btns{display:flex;gap:10px;flex:none}
+#copy{background:var(--orange);border-color:var(--orange);color:var(--black);min-width:124px}
+#copy:hover{background:var(--peach);border-color:var(--peach)}
+h2{font-size:26px;line-height:1.15;margin:0}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+#lines{overflow-x:auto;background:#1a2626;color:#fff;border-radius:8px;padding:10px 0;font:15px/1.6 Consolas,Menlo,monospace}
+.ln{display:block;width:max-content;min-width:100%;min-height:24px;padding:0 14px;white-space:pre;cursor:default}
+.ln[tabindex]{cursor:pointer}
+.ln.block{background:#3f5150}
+.ln.on{background:var(--orange);color:var(--black)}
+.ln:focus-visible{outline-offset:-3px}
+.ln s{display:inline-block;width:2.2em;text-decoration:none;opacity:.7}
+#why{position:sticky;top:0;z-index:1;background:var(--peach);color:var(--dark);border-radius:8px;padding:18px 20px}
+#why h3{font-size:20px;line-height:1.25;margin:0 0 8px}
+#why p{margin:0 0 14px}
+#why #part{margin:0;padding-top:12px;border-top:1.5px solid var(--khaki)}
+#part:empty{display:none}
+@media(max-width:820px){dialog{padding:16px}.top{flex-wrap:wrap}.split{grid-template-columns:minmax(0,1fr);gap:16px}#why{order:-1;top:-16px;min-height:200px}#lines{font-size:13px}}
+</style>
+<dialog id="code-box" aria-labelledby="t">
+  <div class="top"><h2 id="t">The Python code</h2><div class="btns"><button id="copy" type="button">Copy code</button><button id="close" type="button">Close</button></div></div>
+  <div class="split">
+    <div id="lines"></div>
+    <div id="why" aria-live="polite"><h3 id="what">Hover over any line</h3><p id="desc">You will see what that line does and why it is there. On a phone, tap it.</p><p id="part"></p></div>
+  </div>
+</dialog>
+
+<!-- The project code. The page shows this and runs this. -->
+<script type="text/plain" id="code">
+from math import *
+
+func = "exp(x)*sin(x) + x**3 - log(x+2) - 5"
+
+def f(x):
+    return eval(func)
+
+def bisection(a, b, n, tol):
+    solution = []
+    if f(a) * f(b) > 0:
+        return solution
+
+    for i in range(1, n + 1):
+        c = (a + b) / 2
+        error = abs(b - a) / 2
+        solution.append([i, a, b, c, f(c), error])
+
+        if f(c) == 0 or error < tol:
+            break
+
+        if f(a) * f(c) <= 0:
+            b = c   # root is in the left half
+        else:
+            a = c
+    return solution
+
+def setprecision(x, p):
+    return f"{x:.{p}f}"
+
+if __name__ == "__main__":
+    p = int(input("Numbers after the dot: "))
+    for s in bisection(1, 2, 30, 0.000001):
+        row = [setprecision(v, p) for v in s[1:]]
+        print(s[0], *row)
+</script>
+
+<!-- Brython: a free library that runs Python in the browser -->
+<script src="https://cdn.jsdelivr.net/npm/brython@3.15.1/brython.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/brython@3.15.1/brython_stdlib.js"></script>
+
+<!-- Connects the page to the code above -->
+<script type="text/python">
+from browser import window, document
+
+project = {"__name__": "website"}
+exec(document["code"].text, project)
+
+def solve(func, a, b, n, tol, p):
+    project["func"] = func
+    try:
+        steps = project["bisection"](float(a), float(b), int(n), float(tol))
+        rows = []
+        for s in steps:
+            shown = [project["setprecision"](v, int(p)) for v in s[1:]]
+            rows.append(",".join(str(v) for v in s) + ";" + ",".join(shown))
+        return "|".join(rows)
+    except (SyntaxError, NameError):
+        return "error: Python can't read that function. Write 2*x, not 2x, and check the brackets."
+    except Exception:
+        return "error: The function can't be calculated somewhere in this interval. Try a different a and b."
+
+window.solve = solve
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id)
+
+function say(text) { $('msg').textContent = text; $('msg').hidden = !text }
+
+function run() {
+  say(''); $('result').hidden = true
+  if (!window.solve) return say('Python did not load. Check your internet and refresh the page.')
+  const func = $('func').value.trim().replace(/\^/g, '**').replace(/\bln\b/g, 'log')
+  const out = window.solve(func, $('a').value, $('b').value, $('n').value, $('tol').value, $('p').value)
+  if (out.startsWith('error: ')) return say(out.slice(7))
+  if (!out) return say('f(a) and f(b) have the same sign, so bisection cannot start. Pick an interval where the function crosses zero.')
+
+  // each row has the exact numbers, then the same numbers cut by setprecision
+  const rows = out.split('|').map(r => r.split(';'))
+  const steps = rows.map(r => r[0].split(',').map(Number)), shown = rows.map(r => r[1].split(','))
+  const last = steps.at(-1), tol = +$('tol').value
+  if (steps.some(s => !s.every(Number.isFinite))) return say("The function can't be calculated somewhere in this interval. Try a different a and b.")
+  if (Math.abs(last[4]) > 1 && Math.abs(last[4]) > Math.abs(steps[0][4])) return say('The function jumps here instead of crossing zero, so this is not a root. Try a different interval.')
+  if (last[4] !== 0 && last[5] >= tol) say('Stopped at the step limit before reaching the tolerance. Add more steps for a closer answer.')
+
+  const small = v => v === 0 ? '0' : Math.abs(v) < 0.001 ? v.toExponential(2) : v.toFixed(6)
+  const lo = Math.min(steps[0][1], steps[0][2]), size = Math.abs(steps[0][2] - steps[0][1]) || 1
+  $('root').textContent = shown.at(-1)[2]
+  $('fr').textContent = small(last[4])
+  $('count').textContent = steps.length
+  $('err').textContent = last[4] === 0 ? '0' : small(last[5])
+  $('rows').innerHTML = steps.map(([i, a, b], k) =>
+    `<tr><td>${i}</td>${shown[k].map(v => `<td>${v}</td>`).join('')}` +
+    `<td class="bar"><i style="--l:${Math.min(98, (Math.min(a, b) - lo) / size * 100)}%;--w:${Math.abs(b - a) / size * 100}%"></i></td></tr>`).join('')
+  $('result').hidden = false
+}
+
+// Notes for each line: [start of the line, title, explanation]
+const notes = [
+  ['from math', 'Bring in the math functions', 'Loads sin, cos, exp, log and the rest, so we can use them in the function.'],
+  ['func =', 'The function we are solving', 'It is saved as text, so the website can swap it for whatever you type in the box.'],
+  ['def f', 'Make f(x)', 'A small function. Give it an x and it gives back the value of f at that x.'],
+  ['return eval', 'Turn the text into a number', 'eval reads the text in func as real Python and calculates it using the current x.'],
+  ['def bisection', 'Start the bisection method', 'a and b are the two ends of the interval, n is the most steps allowed, and tol is how small the error must be.'],
+  ['solution = []', 'An empty list', 'The result of every iteration (one step of the method) gets saved here. The last one is the root. The table on the website is made from it.'],
+  ['if f(a) * f(b)', 'Check the signs first', 'If f(a) and f(b) have the same sign, their product is positive. Then we have no proof that the graph crosses zero between them, so the method cannot start.'],
+  ['return solution', 'Stop early', 'Gives back the empty list. The website sees it is empty and asks for a different interval.'],
+  ['for i', 'Repeat up to n times', 'Each loop is one step. It ends at n + 1 because range leaves out its last number.'],
+  ['c = (a', 'Find the middle', 'c is halfway between a and b. It is our guess for the root in this step.'],
+  ['error =', 'The biggest possible error', 'The root is somewhere between a and b, so the middle can be wrong by half of the interval at most.'],
+  ['solution.append', 'Save this iteration', 'Adds one row: step number, a, b, c, f(c) and the error.'],
+  ['if f(c) == 0', 'Are we done?', 'We stop if c is exactly the root, or if the error is smaller than the tolerance.'],
+  ['break', 'Leave the loop', 'The answer is good enough, so there is no need for more steps.'],
+  ['if f(a) * f(c)', 'Which half has the root?', 'If f(a) and f(c) have different signs, the product is negative, so the graph crosses zero between a and c. The = covers the case where a is already the root.'],
+  ['b = c', 'Keep the left half', 'The root is between a and c, so c becomes the new right end.'],
+  ['else', 'Otherwise', 'The sign did not change on the left, so the root must be on the right.'],
+  ['a = c', 'Keep the right half', 'The root is between c and b, so c becomes the new left end.'],
+  ['return solution', 'Give back all the steps', 'The c in the last row is the root.'],
+  ['def setprecision', 'Choose how many digits to show', 'Works like setprecision in C++. x is the number and p is how many digits we want after the dot.'],
+  ['return f"', 'Write x with p digits', 'The f at the end means a normal decimal number, and .{p} sets the digits after the dot. With p = 3, 1.348445 becomes 1.348. It only changes what we show, not the calculation.'],
+  ['if __name__', 'Only when we run this file', 'The lines below run when we press Run in PyCharm. The website skips them, because it has its own boxes.'],
+  ['p = int', 'Ask the user', 'input shows the question and waits for an answer. int turns the answer from text into a whole number.'],
+  ['for s', 'Go through the iterations', 'Runs the method from 1 to 2, with 30 iterations at most and an error under 0.000001. s is one row.'],
+  ['row =', 'Fix the digits in the row', 'Uses setprecision on every number except the first one, which is the iteration number.'],
+  ['print', 'Show the row', 'Prints the iteration number, then a, b, c, f(c) and the error. The * prints them without the list brackets.']
+]
+const parts = ['Setup: the math functions and the function we solve.', 'f(x): calculates the value of the function.', 'Start: get the list ready and check that the method can work.', 'Measure: find the middle, work out the error and save the step.', 'Stop: end the loop when the answer is close enough.', 'Cut: throw away the half that has no root.', 'Finish: send the iterations back.', 'Precision: choose how many digits to show.', 'Run: ask for the digits and print the result.']
+const partOf = [0,0,1,1,2,2,2,2,3,3,3,3,4,4,5,5,5,5,6,7,7,8,8,8,8,8]
+
+let k = 0
+$('code').textContent.trim().split('\n').forEach((text, i) => {
+  const el = document.createElement('span'), num = document.createElement('s')
+  el.className = 'ln'; num.textContent = i + 1
+  el.append(num, text)
+  $('lines').append(el)
+  if (!text.trim()) return
+  const id = k++, note = notes[id]
+  if (!note || !text.trim().startsWith(note[0])) return console.error('No note for line', i + 1, text)
+  el.tabIndex = 0; el.dataset.part = partOf[id]
+  const show = () => {
+    for (const l of $('lines').children) {
+      l.classList.toggle('on', l === el)
+      l.classList.toggle('block', l !== el && l.dataset.part === el.dataset.part)
+    }
+    $('what').textContent = note[1]; $('desc').textContent = note[2]
+    $('part').textContent = 'This block: ' + parts[partOf[id]]
+  }
+  for (const ev of ['mouseenter', 'focus', 'click']) el.addEventListener(ev, show)
+})
+
+$('open').onclick = () => $('code-box').showModal()
+// Copy the whole Python code
+$('copy').onclick = async () => {
+  const text = $('code').textContent.trim() + '\n'
+  let ok = true
+  try { await navigator.clipboard.writeText(text) }
+  catch {
+    // older way, for browsers that block the first one
+    const box = document.createElement('textarea')
+    box.value = text; $('code-box').append(box); box.select()
+    ok = document.execCommand('copy'); box.remove(); $('copy').focus()
+  }
+  $('copy').textContent = ok ? 'Copied' : 'Could not copy'
+  setTimeout(() => $('copy').textContent = 'Copy code', 2000)
+}
+$('close').onclick = () => $('code-box').close()
+$('code-box').onclick = e => { if (e.target === $('code-box')) $('code-box').close() }
+$('form').onsubmit = e => { e.preventDefault(); run() }
+
+// Python scripts start once the page has loaded, so wait for them
+let tries = 0
+const wait = setInterval(() => { if (window.solve || ++tries > 80) { clearInterval(wait); run() } }, 50)
+}
+</script>
+</body>
+</html>
